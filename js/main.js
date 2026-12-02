@@ -334,8 +334,7 @@ function start() {
     panel.dataset.collapsible = '';
     const key = 'aerofood:fechado:' + panel.className.split(' ')[1];
     const saved = store.get(key);
-    const short = (stage.clientHeight || innerHeight) < 620;
-    if (saved === '1' || (saved === null && short && panel.classList.contains('orders'))) panel.classList.add('collapsed');
+    if (saved === '1') panel.classList.add('collapsed');
     const h = panel.querySelector('h2');
     h.tabIndex = 0;
     h.setAttribute('role', 'button');

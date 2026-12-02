@@ -237,18 +237,12 @@ button, select, input { font: inherit; }
 
 .gl-error { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; text-align: center; padding: 2rem; background: #dff0ff; color: var(--ink); font-weight: 800; }
 
+/* em telas menores o HUD inteiro escala (ver .hud); só a dica sai */
 @media (max-width: 1280px) {
   .hint { display: none; }
-  .leftcol { width: 300px; }
-}
-@media (max-width: 1000px) {
-  .orders { display: none; }
-  .leftcol { justify-content: flex-end; }
-  .stat:nth-child(5) { display: none; }
-  .fleet { width: 240px; }
 }
 @media (max-width: 760px) {
-  .brand p, .log, .stat:nth-child(4), .goto:not(.timesel), .bar__clock small { display: none; }
+  .brand p, .log, .orders, .stat:nth-child(4), .stat:nth-child(5), .goto:not(.timesel), .bar__clock small { display: none; }
   .place { top: auto; bottom: 76px; width: calc(100% - 16px); }
   .fleet { top: auto; bottom: 76px; right: 8px; width: auto; padding: 0 6px 6px; }
   .fleet h2 small, .drone__name small, .drone__status { display: none; }
