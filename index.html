@@ -41,17 +41,20 @@
       <ul data-fleet></ul>
     </section>
 
-    <!-- pedidos -->
-    <section class="panel orders" aria-label="Pedidos em andamento">
-      <h2>Pedidos</h2>
-      <ul data-orders><li class="empty">Nenhum pedido ainda…</li></ul>
-    </section>
+    <!-- coluna da esquerda: pedidos em cima, registro embaixo (nunca se sobrepõem) -->
+    <div class="leftcol">
+      <!-- pedidos -->
+      <section class="panel orders" aria-label="Pedidos em andamento">
+        <h2>Pedidos</h2>
+        <ul data-orders><li class="empty">Nenhum pedido ainda…</li></ul>
+      </section>
 
-    <!-- registro -->
-    <section class="panel log" aria-label="Central de despacho">
-      <h2>Central de despacho</h2>
-      <ul data-log><li class="empty">Aguardando o primeiro pedido…</li></ul>
-    </section>
+      <!-- registro -->
+      <section class="panel log" aria-label="Central de despacho">
+        <h2>Central de despacho</h2>
+        <ul data-log><li class="empty">Aguardando o primeiro pedido…</li></ul>
+      </section>
+    </div>
 
     <!-- barra de controle -->
     <nav class="bar" aria-label="Controles da simulação">
