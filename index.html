@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroFood · Simulação 3D de entregas de comida por drones no Recife</title>
+<meta name="description" content="AeroFood: simulação 3D do agente de entregas de comida por drones no centro do Recife, com central na Praça do Arsenal e restaurantes reais do Recife Antigo e do Centro.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+  <main class="stage">
+    <canvas id="scene" role="img" aria-label="Cidade 3D do Recife Antigo em estilo de jogo de simulação: Rua do Bom Jesus, Praça do Arsenal com a central de drones, restaurantes reais e drones entregando comida."></canvas>
+
+    <div class="labels" data-labels aria-hidden="true"></div>
+
+    <!-- marca -->
+    <header class="panel brand">
+      <div class="brand__logo" aria-hidden="true">A</div>
+      <div>
+        <h1>AeroFood</h1>
+        <p>Entregas de comida por drones · Centro do Recife</p>
+      </div>
+    </header>
+
+    <!-- números -->
+    <section class="panel stats" aria-label="Indicadores">
+      <div class="stat"><b data-stat="delivered">0</b><span>entregas</span></div>
+      <div class="stat"><b><span data-stat="flying">0</span><small>/4</small></b><span>em voo</span></div>
+      <div class="stat"><b data-stat="queue">0</b><span>na fila</span></div>
+      <div class="stat"><b data-stat="avg">–</b><span>tempo médio</span></div>
+      <div class="stat"><b data-stat="km">0,0</b><span>km voados</span></div>
+    </section>
+
+    <!-- frota -->
+    <section class="panel fleet" aria-label="Frota de drones">
+      <h2>Frota <small>clique para seguir</small></h2>
+      <ul data-fleet></ul>
+    </section>
+
+    <!-- pedidos -->
+    <section class="panel orders" aria-label="Pedidos em andamento">
+      <h2>Pedidos</h2>
+      <ul data-orders><li class="empty">Nenhum pedido ainda…</li></ul>
+    </section>
+
+    <!-- registro -->
+    <section class="panel log" aria-label="Central de despacho">
+      <h2>Central de despacho</h2>
+      <ul data-log><li class="empty">Aguardando o primeiro pedido…</li></ul>
+    </section>
+
+    <!-- barra de controle -->
+    <nav class="bar" aria-label="Controles da simulação">
+      <div class="bar__clock" title="Horário de Brasília (America/Sao_Paulo)">
+        <span class="sun" aria-hidden="true"></span>
+        <b data-clock>--:--:--</b><small>Brasília</small>
+      </div>
+      <div class="seg" role="group" aria-label="Velocidade">
+        <button type="button" data-speed="0" title="Pausar">❚❚</button>
+        <button type="button" data-speed="1" class="on" title="Velocidade normal">▶</button>
+        <button type="button" data-speed="2" title="Rápido">▶▶</button>
+        <button type="button" data-speed="3" title="Muito rápido">▶▶▶</button>
+      </div>
+      <button type="button" class="btn btn--go" data-open-order>＋ Novo pedido</button>
+      <select class="goto" data-goto aria-label="Ir para um lugar">
+        <option value="">📍 Ir para…</option>
+      </select>
+      <div class="seg" role="group" aria-label="Câmera">
+        <button type="button" data-cam="overview" title="Visão geral">Cidade</button>
+        <button type="button" data-cam="hub" title="Central de drones">Central</button>
+        <button type="button" data-cam="street" title="Rua do Bom Jesus">Bom Jesus</button>
+      </div>
+      <label class="toggle" title="Gerar pedidos sozinho"><input type="checkbox" data-auto checked><span></span>Auto</label>
+      <label class="toggle" title="Mostrar rotas"><input type="checkbox" data-routes checked><span></span>Rotas</label>
+    </nav>
+
+    <!-- novo pedido -->
+    <div class="panel pop" data-order-pop hidden>
+      <h2>Novo pedido</h2>
+      <label>Restaurante
+        <select data-rest></select>
+      </label>
+      <p class="pop__addr" data-rest-addr></p>
+      <label>Tamanho
+        <select data-size>
+          <option value="auto">Aleatório</option>
+          <option value="1.0">Individual · ~1,0 kg (drone leve)</option>
+          <option value="2.2">Para dois · ~2,2 kg (drone leve)</option>
+          <option value="3.8">Família · ~3,8 kg (drone pesado)</option>
+        </select>
+      </label>
+      <div class="pop__row">
+        <button type="button" class="btn" data-close-order>Cancelar</button>
+        <button type="button" class="btn btn--go" data-send-order>Pedir</button>
+      </div>
+    </div>
+
+    <figure class="panel minimap" aria-label="Minimapa: clique para ir até o local">
+      <canvas data-minimap width="197" height="240"></canvas>
+      <figcaption>Clique no mapa para ir até lá</figcaption>
+    </figure>
+
+    <p class="hint">Arraste: mover · Botão direito: girar · Roda: zoom · Clique: ir até o local · Duplo clique: chegar perto</p>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

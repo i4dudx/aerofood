@@ -1,0 +1,74 @@
+AeroFood — simulação 3D de entregas de comida por drones no centro do Recife
+(visual inspirado em jogos de simulação de vida: cores vivas, casinhas
+arredondadas, moradores com balões de pensamento e HUD em painéis)
+
+COMO ABRIR
+1) Abra um terminal nesta pasta (onde está o index.html).
+2) Rode:  python3 -m http.server 8000        (no Windows: py -m http.server 8000)
+3) No navegador, acesse:  http://localhost:8000
+   Computador mais fraco? Use  http://localhost:8000/?low  (sem brilho e sombra mais leve).
+
+Abrir o index.html com duplo clique deixa a tela preta: o navegador bloqueia
+módulos JavaScript via file://. Use o servidor local acima.
+Não precisa de internet, npm nem build: o Three.js (r160) já vem em vendor/.
+
+O QUE A SIMULAÇÃO MOSTRA
+- Central de drones na Praça do Arsenal (Recife Antigo): ponto de partida,
+  retorno e recarga. Cada drone tem sua vaga com carregador.
+- Frota de 4 drones:
+    D-01 e D-02  leves, até 2,5 kg (pousam baixinho para pegar/entregar)
+    D-03 e D-04  pesados com guincho, até 4,5 kg (descem a bolsa pelo cabo)
+- Ciclo de cada pedido:
+    cliente pede → restaurante prepara → chef deixa a bolsa térmica na área de
+    pouso (disco laranja "R") → drone sai da central → coleta → leva até a área
+    de pouso do cliente (disco verde "★") → cliente busca a bolsa → drone volta
+    para a central e recarrega.
+- Regras do despacho (agente):
+    · pedido acima de 2,5 kg só pode ir em drone pesado;
+    · escolhe o menor drone que aguenta o peso e tem bateria para a viagem;
+    · fila por ordem de chegada; pedido leve só usa drone pesado se não houver
+      pedido pesado esperando;
+    · bateria gasta por metro voado e recarrega na central.
+
+RESTAURANTES (reais, do Recife Antigo e do Centro)
+  Venda Bom Jesus ............. Rua do Bom Jesus · Recife Antigo
+  Bar Teatro Mamulengo ........ Praça do Arsenal · Recife Antigo
+  Bodega do Véio .............. R. Mariz e Barros × Av. Rio Branco · Recife Antigo
+  Armazém Rio Branco .......... Av. Rio Branco · Recife Antigo
+  Restaurante Leite ........... Praça Joaquim Nabuco, 147 · Santo Antônio (desde 1882)
+  São Pedro Restaurante ....... Pátio de São Pedro · São José
+  O mapa é estilizado e compactado: as posições respeitam a vizinhança
+  (Bom Jesus, Praça do Arsenal, Av. Rio Branco, outra margem do Capibaribe),
+  não a escala real. Clientes, nomes e números de casa são simulados.
+  Marcos reais na cena: Torre Malakoff, Paço do Frevo, Sinagoga Kahal Zur
+  Israel, Embaixada dos Bonecos Gigantes, Pátio de São Pedro, ponte sobre o rio.
+
+CONTROLES (navegação)
+  Arrastar (botão esquerdo) ........ "agarra" o chão e move a cidade, como num mapa
+  Botão direito (ou Ctrl) + arrastar  gira e inclina a câmera
+  Roda do mouse .................... zoom em direção ao cursor, até o nível da calçada
+  Clique ........................... vai até o local clicado (prédio, praça, rua)
+  Duplo clique ..................... chega bem perto do ponto
+  Clique num drone ................. a câmera passa a seguir o drone
+  Clique num restaurante ........... vai até ele e abre o cartão "Pedir aqui"
+  Minimapa (canto inferior direito)  clique ou arraste para ir até a área
+  Menu "📍 Ir para…" ............... central, restaurantes, marcos, ponte, cais
+  W A S D / setas .................. anda (Shift = mais rápido)
+  Q / E  gira  ·  R / F  inclina  ·  Z / X ou + / -  zoom  ·  Home  visão geral
+  Esc .............................. para de seguir o drone e fecha o cartão
+  Celular: 1 dedo move · pinça zoom · 2 dedos girando giram · 2 dedos p/ cima inclinam
+  Espaço pausa  ·  1, 2, 3 velocidade
+  Relógio da barra: horário de Brasília (America/Sao_Paulo), em tempo real.
+  O tempo de entrega é medido no tempo da simulação (acelera com 2× e 3×).
+
+ARQUIVOS
+  index.html          página e HUD
+  styles.css          estilo dos painéis
+  js/main.js          renderização, luz, câmera, HUD
+  js/city.js          cidade (casarões, ruas, praça, rio, marcos)
+  js/people.js        moradores, chefs, clientes, balões
+  js/drones.js        modelos dos drones, bolsa térmica, central
+  js/sim.js           lógica: pedidos, despacho, voo, bateria
+  js/data.js          frota, restaurantes, ruas (edite aqui)
+  js/lib.js           utilidades
+  vendor/             Three.js r160 + addons (bloom, ambiente, geometrias)
