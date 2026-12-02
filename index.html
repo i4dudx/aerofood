@@ -57,8 +57,18 @@
     <nav class="bar" aria-label="Controles da simulação">
       <div class="bar__clock" title="Horário de Brasília (America/Sao_Paulo)">
         <span class="sun" aria-hidden="true"></span>
-        <b data-clock>--:--:--</b><small>Brasília</small>
+        <span class="bar__time"><b data-clock>--:--:--</b><small data-period>Brasília</small></span>
       </div>
+      <select class="goto timesel" data-time aria-label="Horário da cidade" title="Ao vivo segue o horário de Brasília; escolha um horário para ver uma prévia">
+        <option value="">🕒 Ao vivo</option>
+        <option value="05:20">Amanhecer</option>
+        <option value="09:00">Manhã</option>
+        <option value="12:30">Meio-dia</option>
+        <option value="16:50">Fim de tarde</option>
+        <option value="17:35">Pôr do sol</option>
+        <option value="18:10">Anoitecer</option>
+        <option value="21:00">Noite</option>
+      </select>
       <div class="seg" role="group" aria-label="Velocidade">
         <button type="button" data-speed="0" title="Pausar">❚❚</button>
         <button type="button" data-speed="1" class="on" title="Velocidade normal">▶</button>

@@ -7,7 +7,8 @@ import { RoomEnvironment } from '../vendor/addons/environments/RoomEnvironment.j
 import { clamp, bakeStatic, paint, mrnd, canvasTex } from './lib.js';
 import { buildCity } from './city.js';
 import { makeHub } from './drones.js';
-import { createSim } from './sim.js';
+import { createSim, brasiliaTime } from './sim.js';
+import { createSky, sunTimes } from './sky.js';
 import { FLEET, RESTAURANTS } from './data.js';
 
 /* ==================================================================
@@ -62,27 +63,12 @@ function start() {
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 420;
   scene.add(sun, sun.target);
-  const SUN_OFFSET = new THREE.Vector3(-75, 125, 62);
+  const SUN_OFFSET = new THREE.Vector3(-75, 125, 62); // recalculado a cada quadro pelo céu
   // luz de preenchimento (sem sombra) do outro lado: fachadas nunca ficam "apagadas"
   const fill = new THREE.DirectionalLight(0xdcecff, 1.15);
   fill.position.set(90, 55, 70);
   scene.add(fill);
 
-  /* -------------------------------------------------------- sky */
-  {
-    const tex = canvasTex(8, 512, (g, w, h) => {
-      const grad = g.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#2f8ee8');
-      grad.addColorStop(0.35, '#63b4f5');
-      grad.addColorStop(0.5, '#a9dcff');
-      grad.addColorStop(0.56, '#dff4ff');
-      grad.addColorStop(1, '#e9f7ff');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, w, h);
-    });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
-    scene.add(sky);
-  }
   // nuvens fofas (bolinhas brancas agrupadas)
   const clouds = [];
   const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.35, fog: false });
@@ -112,10 +98,26 @@ function start() {
 
   // reflexo do céu só onde brilha: vidro, água, metal
   const shiny = (m) => m && m.isMeshStandardMaterial && (m.metalness > 0.05 || m.roughness < 0.2);
+  const shinyMats = new Set();
   scene.traverse((o) => {
     if (!o.isMesh) return;
-    for (const m of [].concat(o.material)) if (shiny(m)) { m.envMap = envTex; m.envMapIntensity = m.envMapIntensity ?? 1; m.needsUpdate = true; }
+    for (const m of [].concat(o.material)) if (shiny(m)) { m.envMap = envTex; m.userData.envBase = m.envMapIntensity ?? 1; m.needsUpdate = true; shinyMats.add(m); }
   });
+
+  /* ---------------------------------- céu e ciclo de dia/noite (Brasília) */
+  const skyCtl = createSky({ scene, sun, fill, hemi, cloudMat, water: city.water.material, shinyMats: [...shinyMats], nightMats: city.NIGHT, renderer });
+  // hora em vigor: ao vivo (Brasília) ou prévia escolhida na barra / ?hora=19:30
+  const BR_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const BR_TIME = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  let preview = null;
+  function setPreview(hhmm) {
+    if (!hhmm) { preview = null; return; }
+    const [h, m] = hhmm.split(':').map(Number);
+    const [y, mo, d] = BR_DATE.format(new Date()).split('-').map(Number);
+    preview = { base: new Date(Date.UTC(y, mo - 1, d, h + 3, m || 0)), at: performance.now() };
+  }
+  const worldDate = () => (preview ? new Date(preview.base.getTime() + (performance.now() - preview.at)) : new Date());
+  if (params.get('hora')) setPreview(params.get('hora'));
 
   const hub = makeHub(FLEET);
   hub.group.position.copy(city.HUB_POS);
@@ -126,7 +128,7 @@ function start() {
   const $ = (s) => document.querySelector(s);
   const el = {
     delivered: $('[data-stat="delivered"]'), flying: $('[data-stat="flying"]'), queue: $('[data-stat="queue"]'),
-    avg: $('[data-stat="avg"]'), km: $('[data-stat="km"]'), clock: $('[data-clock]'),
+    avg: $('[data-stat="avg"]'), km: $('[data-stat="km"]'), clock: $('[data-clock]'), clockBox: $('.bar__clock'), period: $('[data-period]'),
     fleet: $('[data-fleet]'), orders: $('[data-orders]'), log: $('[data-log]'), labels: $('[data-labels]'),
     pop: $('[data-order-pop]'), rest: $('[data-rest]'), restAddr: $('[data-rest-addr]'), size: $('[data-size]')
   };
@@ -187,7 +189,10 @@ function start() {
     el.queue.textContent = sim.orders.filter((o) => !o.drone && o.status !== 'entregue').length;
     el.avg.textContent = s.delivered ? sim.fmtDuration(s.totalSec / s.delivered) : '–';
     el.km.textContent = s.km.toFixed(1).replace('.', ',');
-    el.clock.textContent = sim.clockText();
+    el.clock.textContent = BR_TIME.format(worldDate());
+    el.clockBox.classList.toggle('is-night', skyCtl.state.night > 0.6);
+    el.clockBox.title = `Horário de Brasília · ${skyCtl.state.label}${preview ? ' (prévia)' : ''}`;
+    el.period.textContent = preview ? `prévia · ${skyCtl.state.label}` : `Brasília · ${skyCtl.state.label}`;
     for (const c of fleetCards) {
       const b = Math.round(c.d.battery);
       c.fill.style.width = `${b}%`;
@@ -290,6 +295,24 @@ function start() {
     speedBtns.forEach((b) => b.classList.toggle('on', Number(b.dataset.speed) === v));
   }
   speedBtns.forEach((b) => b.addEventListener('click', () => setSpeed(Number(b.dataset.speed))));
+  const timeSel = $('[data-time]');
+  {
+    // opções de prévia ajustadas ao nascer/pôr do sol de hoje no Recife
+    const [y, mo, d] = BR_DATE.format(new Date()).split('-').map(Number);
+    const { rise, set } = sunTimes(Date.UTC(y, mo - 1, d, 3, 0));
+    const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
+    const opts = [['Amanhecer', rise + 15], ['Manhã', 9 * 60], ['Meio-dia', 12 * 60 + 30], ['Fim de tarde', set - 70], ['Pôr do sol', set - 12], ['Anoitecer', set + 25], ['Noite', 21 * 60]];
+    timeSel.querySelectorAll('option:not([value=""])').forEach((o) => o.remove());
+    for (const [label, m] of opts) {
+      const o = document.createElement('option');
+      o.value = hm(m);
+      o.textContent = `${label} · ${hm(m)}`;
+      timeSel.append(o);
+    }
+    console.info(`[AeroFood] Recife hoje: nascer ${hm(rise)} · pôr do sol ${hm(set)}`);
+  }
+  if (params.get('hora')) { const o = document.createElement('option'); o.value = params.get('hora'); o.textContent = `Prévia ${params.get('hora')}`; timeSel.append(o); timeSel.value = o.value; }
+  timeSel.addEventListener('change', () => { setPreview(timeSel.value); timeSel.blur(); });
   $('[data-auto]').addEventListener('change', (e) => { sim.auto = e.target.checked; });
   $('[data-routes]').addEventListener('change', (e) => { showRoutes = e.target.checked; });
 
@@ -491,7 +514,7 @@ function start() {
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       zoomAt(mx, my, pinch.d / d);
       cam.thetaGoal -= (ang - pinch.ang);
-      cam.phiGoal = clamp(cam.phiGoal - (my - pinch.my) * 0.004, 0.2, 1.48);
+      cam.phiGoal = clamp(cam.phiGoal - (my - pinch.my) * 0.004, 0.2, 1.6);
       pinch = { d, ang, mx, my };
       return;
     }
@@ -503,7 +526,7 @@ function start() {
 
     if (drag.rotate || e.ctrlKey || e.altKey) {
       cam.thetaGoal -= dx * 0.006;
-      cam.phiGoal = clamp(cam.phiGoal - dy * 0.005, 0.2, 1.48);
+      cam.phiGoal = clamp(cam.phiGoal - dy * 0.005, 0.2, 1.6);
       canvas.style.cursor = 'move';
       return;
     }
@@ -616,8 +639,8 @@ function start() {
     if (keys.has('d') || keys.has('arrowright')) pan(sp, 0);
     if (keys.has('q')) cam.thetaGoal += dt * 1.5;
     if (keys.has('e')) cam.thetaGoal -= dt * 1.5;
-    if (keys.has('r')) cam.phiGoal = clamp(cam.phiGoal - dt * 0.8, 0.2, 1.48);
-    if (keys.has('f')) cam.phiGoal = clamp(cam.phiGoal + dt * 0.8, 0.2, 1.48);
+    if (keys.has('r')) cam.phiGoal = clamp(cam.phiGoal - dt * 0.8, 0.2, 1.6);
+    if (keys.has('f')) cam.phiGoal = clamp(cam.phiGoal + dt * 0.8, 0.2, 1.6);
     if (keys.has('z') || keys.has('+') || keys.has('=')) cam.radiusGoal = clamp(cam.radiusGoal * (1 - dt * 1.4), MIN_R, MAX_R);
     if (keys.has('x') || keys.has('-')) cam.radiusGoal = clamp(cam.radiusGoal * (1 + dt * 1.4), MIN_R, MAX_R);
   }
@@ -837,6 +860,8 @@ function start() {
     const dt = Math.min(clock.getDelta(), 0.1);
     keyboard(dt);
     sim.update(dt);
+    const sky = skyCtl.update(worldDate(), camera);
+    SUN_OFFSET.copy(sky.lightDir).multiplyScalar(160);
     updateCamera(dt);
 
     wt += dt * Math.max(sim.speed, 0.15);
@@ -854,7 +879,7 @@ function start() {
       if (c.c.position.x > 560) c.c.position.x = -560;
     }
     hub.beacon.material.emissiveIntensity = Math.sin(clock.elapsedTime * 5) > 0 ? 2.5 : 0.3;
-    hub.beam.material.opacity = 0.04 + Math.sin(clock.elapsedTime * 1.4) * 0.015;
+    hub.beam.material.opacity = 0.04 + skyCtl.state.night * 0.035 + Math.sin(clock.elapsedTime * 1.4) * 0.015;
     hub.ring.material.emissiveIntensity = 0.9 + Math.sin(clock.elapsedTime * 2.2) * 0.4;
 
     hudT -= dt;

@@ -132,6 +132,11 @@ button, select, input { font: inherit; }
   white-space: nowrap;
 }
 .bar__clock { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: 99px; background: linear-gradient(180deg, #49a7ff, var(--blue-d)); color: #fff; }
+.bar__time { display: flex; flex-direction: column; line-height: 1.05; }
+.bar__clock { transition: background 0.6s; }
+.bar__clock.is-night { background: linear-gradient(180deg, #3b4c8f, #1c2550); }
+.bar__clock.is-night .sun { background: radial-gradient(circle at 65% 35%, transparent 38%, #f4f1e6 40%); box-shadow: none; }
+.timesel { max-width: 128px; }
 .bar__clock small { font-size: 0.58rem; font-weight: 800; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.04em; }
 .bar__clock b { font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .sun { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff3a6, #ffc21a); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35); }
@@ -218,7 +223,7 @@ button, select, input { font: inherit; }
   .fleet { width: 240px; }
 }
 @media (max-width: 760px) {
-  .brand p, .log, .stat:nth-child(4), .minimap, .goto { display: none; }
+  .brand p, .log, .stat:nth-child(4), .minimap, .goto:not(.timesel), .bar__clock small { display: none; }
   .place { top: auto; bottom: 76px; width: calc(100% - 16px); }
   .fleet { top: auto; bottom: 76px; right: 8px; width: auto; padding: 0 6px 6px; }
   .fleet h2 small, .drone__name small, .drone__status { display: none; }

@@ -5,7 +5,7 @@ Simulação 3D, no estilo de jogo de simulação de vida, do agente de entregas 
 - Central de drones na Praça do Arsenal (Recife Antigo)
 - Frota: 2 drones leves (2,5 kg) e 2 pesados com guincho (4,5 kg)
 - Restaurantes reais do Recife Antigo e do Centro
-- Relógio no horário de Brasília
+- Relógio no horário de Brasília, com ciclo real de dia e noite (sol calculado para o Recife, pôr do sol, lua e luzes da cidade)
 
 Site estático (HTML + JS + Three.js r160 em `vendor/`): não precisa de build.
 

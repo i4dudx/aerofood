@@ -59,6 +59,12 @@ CONTROLES (navegação)
   Celular: 1 dedo move · pinça zoom · 2 dedos girando giram · 2 dedos p/ cima inclinam
   Espaço pausa  ·  1, 2, 3 velocidade
   Relógio da barra: horário de Brasília (America/Sao_Paulo), em tempo real.
+  DIA E NOITE: a cidade acompanha esse horário. O sol é calculado para o
+  Recife (nasce e se põe na hora certa do dia), com pôr do sol laranja,
+  anoitecer roxo e noite com lua (fase real do dia), estrelas, janelas e
+  postes acesos. O seletor "🕒 Ao vivo" ao lado do relógio mostra uma prévia
+  de outros horários (amanhecer, meio-dia, pôr do sol, noite...) — útil para
+  apresentar a noite durante o dia. Também dá para abrir com ?hora=19:30.
   O tempo de entrega é medido no tempo da simulação (acelera com 2× e 3×).
 
 ARQUIVOS

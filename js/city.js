@@ -30,7 +30,9 @@ const SHOP_SIGNS = ['Artesanato', 'Souvenirs', 'Ateliê', 'Galeria de Arte', 'Li
 const TRIM = paint(0xfffaf0, { roughness: 0.6 });
 const TRIM_WARM = paint(0xf5ead2, { roughness: 0.7 });
 const GLASS = paint(0x9fd8ff, { roughness: 0.08, metalness: 0.15, envMapIntensity: 1.6 });
-const GLASS_LIT = paint(0xffe3a3, { roughness: 0.25, emissive: 0xffc46b, emissiveIntensity: 0.35 });
+// janelas que acendem à noite (de dia parecem vidro normal)
+const GLASS_LIT = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, roughness: 0.09, metalness: 0.15, emissive: 0xffc46b, emissiveIntensity: 0 });
+const lampSpots = [];
 const ROOF = paint(0xd9653b, { roughness: 0.7 });
 const ROOF_DARK = paint(0xb84f2c, { roughness: 0.75 });
 const IRON = paint(0x2c3e50, { roughness: 0.45, metalness: 0.5 });
@@ -128,15 +130,24 @@ function stripesTex(color) {
     g.fillRect(0, h - 10, w, 10);
   }, { repeat: true });
 }
+// fachada dos prédios altos + máscara das janelas que acendem à noite
 function towerWindowsTex(base) {
-  return canvasTex(256, 512, (g, w, h) => {
+  const lit = [];
+  const map = canvasTex(256, 512, (g, w, h) => {
     g.fillStyle = base;
     g.fillRect(0, 0, w, h);
     for (let y = 12; y < h; y += 32) for (let x = 12; x < w; x += 30) {
-      g.fillStyle = Math.random() < 0.15 ? '#ffe8a8' : '#8fc9ec';
+      g.fillStyle = '#8fc9ec';
       g.fillRect(x, y, 18, 20);
+      if (Math.random() < 0.45) lit.push([x, y]);
     }
   }, { repeat: true });
+  const emis = canvasTex(256, 512, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    for (const [x, y] of lit) { g.fillStyle = Math.random() < 0.7 ? '#ffd68a' : '#fff1c9'; g.fillRect(x, y, 18, 20); }
+  }, { repeat: true });
+  return { map, emis };
 }
 export function padTexture(kind) {
   const col = kind === 'restaurant' ? '#ff7a1a' : kind === 'hub' ? '#1f9bf0' : '#19b7a5';
@@ -176,7 +187,7 @@ function addWindow(g, x, y, opts) {
   const z = opts.z ?? 0;
   const back = opts.back ? -1 : 1;
   at(rbox(w + 0.3, h + 0.3, 0.2, 0.06, TRIM), x, y, z + 0.04 * back, g);
-  at(box(w, h, 0.1, rand() < 0.12 ? GLASS_LIT : GLASS), x, y, z + 0.1 * back, g);
+  at(box(w, h, 0.1, rand() < 0.38 ? GLASS_LIT : GLASS), x, y, z + 0.1 * back, g);
   if (opts.detail) {
     at(box(0.06, h, 0.06, TRIM), x, y, z + 0.16 * back, g);
     // verga arredondada sobre a janela (detalhe colonial)
@@ -393,6 +404,7 @@ function makeLamp(parent, x, z) {
   at(new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.3, 4), IRON), 0.7, 4.38, 0, g).rotation.y = Math.PI / 4;
   g.position.set(x, 0.2, z);
   parent.add(g);
+  lampSpots.push([x + 0.7, z]);
   return g;
 }
 
@@ -773,7 +785,11 @@ export function buildCity({ renderer }) {
   }
 
   /* ---------------------------------------- distant skyline (west) */
-  const towerMats = ['#f3efe6', '#e7f1f7', '#f6e7d7', '#e3e9f2'].map((c) => new THREE.MeshStandardMaterial({ map: towerWindowsTex(c), roughness: 0.6 }));
+  const towerMats = ['#f3efe6', '#e7f1f7', '#f6e7d7', '#e3e9f2'].map((c) => {
+    const t = towerWindowsTex(c);
+    return new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emis, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.6 });
+  });
+  const towerList = [];
   for (let i = 0; i < 70; i++) {
     const x = rnd(-128, -112) - (i % 5) * 24 - rnd(0, 10);
     const z = rnd(-190, 190);
@@ -784,6 +800,10 @@ export function buildCity({ renderer }) {
     mat.map = mat.map.clone();
     mat.map.needsUpdate = true;
     mat.map.repeat.set(Math.max(1, Math.round(w / 8)), Math.max(1, Math.round(h / 16)));
+    mat.emissiveMap = mat.emissiveMap.clone();
+    mat.emissiveMap.needsUpdate = true;
+    mat.emissiveMap.repeat.copy(mat.map.repeat);
+    towerList.push(mat);
     const t = shadow(rbox(w, h, d, 0.4, mat), true, true);
     at(t, x, h / 2, z, root);
     at(rbox(w + 0.4, 0.5, d + 0.4, 0.2, TRIM), x, h + 0.2, z, root);
@@ -917,7 +937,35 @@ export function buildCity({ renderer }) {
     boats.push({ group: b, base: new THREE.Vector3(x, -0.6, z), axis, span, t: rnd(0, 10), speed: rnd(0.04, 0.07) });
   }
 
+  /* --------------------------- halos de luz dos postes (só à noite) */
+  const poolTex = canvasTex(128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,214,140,1)');
+    gr.addColorStop(0.5, 'rgba(255,190,110,0.45)');
+    gr.addColorStop(1, 'rgba(255,170,90,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+  const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(9, 9), poolMat, lampSpots.length);
+  const pm = new THREE.Object3D();
+  lampSpots.forEach(([x, z], i) => {
+    pm.position.set(x, 0.26, z);
+    pm.rotation.set(-Math.PI / 2, 0, 0);
+    pm.updateMatrix();
+    pools.setMatrixAt(i, pm.matrix);
+  });
+  pools.renderOrder = 2;
+  live.add(pools);
+
+  const NIGHT = {
+    glassLit: GLASS_LIT,
+    lamps: [glow(0xfff1c7, 0.7), glow(0xffe0a0, 0.9)],
+    towers: towerList,
+    pools: poolMat
+  };
+
   return {
+    NIGHT,
     root, live, water, waterTex, boats, lots, restaurantLots, homeLots, HUB_POS,
     bounds: { minX: -135, maxX: 62, minZ: -128, maxZ: 112 }
   };
