@@ -709,83 +709,6 @@ function start() {
     gotoSel.blur();
   });
 
-  /* --------------------------------------------------- minimapa */
-  const mini = $('[data-minimap]');
-  const MM = { x0: -135, x1: 62, z0: -128, z1: 112 };
-  const mctx = mini.getContext('2d');
-  const MW = mini.width, MH = mini.height;
-  const toMini = (x, z) => [((x - MM.x0) / (MM.x1 - MM.x0)) * MW, ((z - MM.z0) / (MM.z1 - MM.z0)) * MH];
-  const fromMini = (px, py) => new THREE.Vector3(MM.x0 + (px / MW) * (MM.x1 - MM.x0), 0, MM.z0 + (py / MH) * (MM.z1 - MM.z0));
-  const base = document.createElement('canvas');
-  base.width = MW; base.height = MH;
-  {
-    const g = base.getContext('2d');
-    const rect = (x0, z0, x1, z1, col) => { const [a, b] = toMini(x0, z0); const [c, d] = toMini(x1, z1); g.fillStyle = col; g.fillRect(a, b, c - a, d - b); };
-    g.fillStyle = '#5cc6db'; g.fillRect(0, 0, MW, MH);
-    rect(-50, -121, 50, 99, '#efe6d2');           // ilha do Bairro do Recife
-    rect(-300, -300, -86, 300, '#efe6d2');        // margem oeste
-    rect(-42, -108, 42, -64, '#f8f5ee');          // praça
-    rect(-5.7, -66, 5.7, 70, '#d8cbb4');          // Bom Jesus
-    rect(-30, -66, -22, 70, '#d8cbb4'); rect(22, -66, 30, 99, '#d8cbb4');
-    rect(-200, 70, 50, 78, '#7d8592');            // Rio Branco + ponte
-    for (const l of city.lots) {
-      const p = places.find((q) => q.lot === l);
-      const bx = p.box;
-      const col = '#' + new THREE.Color(l.colorHex ?? 0xdddddd).getHexString();
-      rect(bx.min.x, bx.min.z, bx.max.x, bx.max.z, col);
-    }
-    rect(39, -101, 49, -87, '#f0c27b'); rect(-49, -100, -37, -78, '#ff8a7a'); rect(-118, 46, -102, 62, '#fff8ea');
-    g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 1;
-    // central
-    const [hx, hy] = toMini(city.HUB_POS.x, city.HUB_POS.z);
-    g.fillStyle = '#1f8ef1'; g.beginPath(); g.arc(hx, hy, 7, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.font = '900 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', hx, hy + 0.5);
-    for (const r of sim.restaurants) {
-      const [x, y] = toMini(r.pad.x, r.pad.z);
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 5.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = r.info.color; g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill();
-    }
-  }
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  const cornerV = new THREE.Vector3();
-  function drawMini() {
-    mctx.drawImage(base, 0, 0);
-    // área visível na tela, projetada no chão
-    mctx.beginPath();
-    corners.forEach(([cx, cy], i) => {
-      cornerV.set(cx, cy, 0.5).unproject(camera).sub(camera.position).normalize();
-      let t = cornerV.y < -0.02 ? -camera.position.y / cornerV.y : 260;
-      t = Math.min(t, 260);
-      const px = camera.position.x + cornerV.x * t, pz = camera.position.z + cornerV.z * t;
-      const [mx, my] = toMini(px, pz);
-      if (i === 0) mctx.moveTo(mx, my); else mctx.lineTo(mx, my);
-    });
-    mctx.closePath();
-    mctx.fillStyle = 'rgba(31,142,241,0.12)'; mctx.fill();
-    mctx.strokeStyle = '#1366c4'; mctx.lineWidth = 2; mctx.stroke();
-    // pedidos esperando (clientes)
-    for (const o of sim.orders) {
-      if (o.status === 'entregue') continue;
-      const [x, y] = toMini(o.home.pad.x, o.home.pad.z);
-      mctx.fillStyle = '#19b7a5'; mctx.fillRect(x - 3, y - 3, 6, 6);
-    }
-    // drones
-    for (const d of sim.drones) {
-      const [x, y] = toMini(d.group.position.x, d.group.position.z);
-      mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(x, y, 5, 0, Math.PI * 2); mctx.fill();
-      mctx.fillStyle = d.spec.css; mctx.beginPath(); mctx.arc(x, y, 3.6, 0, Math.PI * 2); mctx.fill();
-    }
-  }
-  let miniDrag = false;
-  const miniGo = (e) => {
-    const r = mini.getBoundingClientRect();
-    const p = fromMini(((e.clientX - r.left) / r.width) * MW, ((e.clientY - r.top) / r.height) * MH);
-    flyTo(p, { r: Math.min(cam.radiusGoal, 70) });
-  };
-  mini.addEventListener('pointerdown', (e) => { miniDrag = true; mini.setPointerCapture(e.pointerId); miniGo(e); hideCard(); });
-  mini.addEventListener('pointermove', (e) => { if (miniDrag) miniGo(e); });
-  mini.addEventListener('pointerup', () => { miniDrag = false; });
-
   function updateCamera(dt) {
     if (cam.follow) {
       const d = cam.follow;
@@ -854,7 +777,6 @@ function start() {
   /* -------------------------------------------------------- loop */
   const clock = new THREE.Clock();
   let hudT = 0;
-  let miniT = 0;
   let wt = 0;
   function tick() {
     const dt = Math.min(clock.getDelta(), 0.1);
@@ -884,8 +806,6 @@ function start() {
 
     hudT -= dt;
     if (hudT <= 0) { hudT = 0.2; updateHud(); }
-    miniT -= dt;
-    if (miniT <= 0) { miniT = 0.08; drawMini(); }
     updateTags();
 
     if (usePost) composer.render(); else renderer.render(scene, camera);

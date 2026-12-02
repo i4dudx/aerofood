@@ -51,7 +51,6 @@ CONTROLES (navegação)
   Duplo clique ..................... chega bem perto do ponto
   Clique num drone ................. a câmera passa a seguir o drone
   Clique num restaurante ........... vai até ele e abre o cartão "Pedir aqui"
-  Minimapa (canto inferior direito)  clique ou arraste para ir até a área
   Menu "📍 Ir para…" ............... central, restaurantes, marcos, ponte, cais
   W A S D / setas .................. anda (Shift = mais rápido)
   Q / E  gira  ·  R / F  inclina  ·  Z / X ou + / -  zoom  ·  Home  visão geral

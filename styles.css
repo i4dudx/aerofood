@@ -179,11 +179,6 @@ button, select, input { font: inherit; }
 }
 .goto:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
-/* minimapa */
-.minimap { right: 14px; bottom: 86px; margin: 0; padding: 6px; }
-.minimap canvas { display: block; width: 158px; height: 192px; border-radius: 12px; cursor: crosshair; touch-action: none; }
-.minimap figcaption { font-size: 0.6rem; font-weight: 800; color: var(--muted); text-align: center; margin-top: 3px; }
-
 /* cartão do lugar clicado */
 .place { top: 14px; left: 50%; transform: translateX(-50%); width: 320px; padding: 0 12px 12px; z-index: 6; }
 .place[hidden] { display: none; }
@@ -223,7 +218,7 @@ button, select, input { font: inherit; }
   .fleet { width: 240px; }
 }
 @media (max-width: 760px) {
-  .brand p, .log, .stat:nth-child(4), .minimap, .goto:not(.timesel), .bar__clock small { display: none; }
+  .brand p, .log, .stat:nth-child(4), .goto:not(.timesel), .bar__clock small { display: none; }
   .place { top: auto; bottom: 76px; width: calc(100% - 16px); }
   .fleet { top: auto; bottom: 76px; right: 8px; width: auto; padding: 0 6px 6px; }
   .fleet h2 small, .drone__name small, .drone__status { display: none; }
