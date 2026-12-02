@@ -250,7 +250,8 @@ function start() {
       const vis = projV.z < 1 && Math.abs(projV.x) < 1.1 && Math.abs(projV.y) < 1.1 && dist < 320;
       tg.el.style.display = vis ? '' : 'none';
       if (!vis) continue;
-      const sc = clamp(110 / dist, 0.62, 1.05);
+      const ui = parseFloat(stage.style.getPropertyValue('--ui')) || 1;
+      const sc = clamp(110 / dist, 0.62, 1.05) * ui;
       const x = (projV.x * 0.5 + 0.5) * w;
       const y = (-projV.y * 0.5 + 0.5) * h;
       tg.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${sc.toFixed(3)})`;
@@ -315,6 +316,42 @@ function start() {
   timeSel.addEventListener('change', () => { setPreview(timeSel.value); timeSel.blur(); });
   $('[data-auto]').addEventListener('change', (e) => { sim.auto = e.target.checked; });
   $('[data-routes]').addEventListener('change', (e) => { showRoutes = e.target.checked; });
+
+  /* ------------------------------------- HUD que se adapta à tela */
+  const hudEl = $('[data-hud]');
+  function fitHud() {
+    const w = stage.clientWidth || innerWidth, h = stage.clientHeight || innerHeight;
+    // referência: layout pensado para ~1440×900; no celular usa o layout próprio
+    const ui = w < 760 ? 1 : clamp(Math.min(w / 1440, h / 860), 0.62, 1);
+    stage.style.setProperty('--ui', ui.toFixed(3));
+  }
+  addEventListener('resize', fitHud);
+  fitHud();
+
+  // painéis recolhíveis; lembra a escolha (e recolhe "Pedidos" em telas baixas)
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento */ } } };
+  for (const panel of document.querySelectorAll('.orders, .log, .fleet')) {
+    panel.dataset.collapsible = '';
+    const key = 'aerofood:fechado:' + panel.className.split(' ')[1];
+    const saved = store.get(key);
+    const short = (stage.clientHeight || innerHeight) < 620;
+    if (saved === '1' || (saved === null && short && panel.classList.contains('orders'))) panel.classList.add('collapsed');
+    const h = panel.querySelector('h2');
+    h.tabIndex = 0;
+    h.setAttribute('role', 'button');
+    const toggle = () => { panel.classList.toggle('collapsed'); store.set(key, panel.classList.contains('collapsed') ? '1' : '0'); };
+    h.addEventListener('click', (e) => { if (e.target.closest('button')) return; toggle(); });
+    h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  }
+  // esconder todos os painéis (tecla H)
+  const hudBtn = $('[data-toggle-hud]');
+  function toggleHud() {
+    const bare = hudEl.classList.toggle('bare');
+    hudBtn.setAttribute('aria-pressed', String(bare));
+    el.labels.style.display = bare ? 'none' : '';
+  }
+  hudBtn.addEventListener('click', toggleHud);
+  addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'h' && !e.target.closest('select, input')) toggleHud(); });
 
   /* ----------------------------------------------------- camera */
   // Navegação estilo jogo de cidade:
@@ -650,7 +687,7 @@ function start() {
   card.className = 'panel place';
   card.hidden = true;
   card.innerHTML = '<h2><span data-card-title></span><button type="button" class="x" data-card-close aria-label="Fechar">×</button></h2><p data-card-sub></p><div class="place__row" data-card-actions></div>';
-  stage.append(card);
+  $('[data-hud]').append(card);
   card.querySelector('[data-card-close]').addEventListener('click', hideCard);
   function hideCard() { card.hidden = true; }
   function showCard(p) {

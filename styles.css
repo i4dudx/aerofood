@@ -20,6 +20,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd0ff; col
 #scene:active { cursor: grabbing; }
 button, select, input { font: inherit; }
 
+/* HUD escalável: em telas/molduras pequenas tudo diminui na mesma proporção */
+.hud {
+  position: absolute; left: 0; top: 0; z-index: 4;
+  width: calc(100% / var(--ui, 1)); height: calc(100% / var(--ui, 1));
+  transform: scale(var(--ui, 1)); transform-origin: 0 0;
+  pointer-events: none;
+}
+.hud > * { pointer-events: auto; }
+.hud > .leftcol, .hud > .hint { pointer-events: none; }
+/* painéis recolhíveis (clique no título) */
+.panel[data-collapsible] > h2 { cursor: pointer; user-select: none; }
+.panel[data-collapsible] > h2::after { content: "▾"; margin-left: 8px; font-size: 0.8rem; transition: transform 0.2s; }
+.panel.collapsed > h2::after { transform: rotate(-90deg); }
+.panel.collapsed > :not(h2) { display: none !important; }
+.panel.collapsed > h2 { margin-bottom: -3px; border-radius: 18px; }
+/* modo "só a cidade" */
+.hud.bare > .panel, .hud.bare > .leftcol, .hud.bare > .hint { display: none !important; }
+.btn--icon { padding: 7px 12px; font-size: 0.76rem; }
+.btn--icon[aria-pressed="true"] { background: linear-gradient(180deg, #49a7ff, var(--blue-d)); color: #fff; }
+
 .panel {
   position: absolute;
   z-index: 4;

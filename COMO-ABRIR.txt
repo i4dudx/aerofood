@@ -55,6 +55,9 @@ CONTROLES (navegação)
   W A S D / setas .................. anda (Shift = mais rápido)
   Q / E  gira  ·  R / F  inclina  ·  Z / X ou + / -  zoom  ·  Home  visão geral
   Esc .............................. para de seguir o drone e fecha o cartão
+  H ou botão "👁 Painéis" ........... esconde/mostra os painéis (só a cidade)
+  Clique no título de um painel .... recolhe/abre (Pedidos, Frota, Central de despacho)
+  Telas ou molduras pequenas ....... os painéis encolhem juntos automaticamente
   Celular: 1 dedo move · pinça zoom · 2 dedos girando giram · 2 dedos p/ cima inclinam
   Espaço pausa  ·  1, 2, 3 velocidade
   Relógio da barra: horário de Brasília (America/Sao_Paulo), em tempo real.

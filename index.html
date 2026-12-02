@@ -17,6 +17,8 @@
 
     <div class="labels" data-labels aria-hidden="true"></div>
 
+    <!-- HUD: tudo escala junto conforme o tamanho da tela -->
+    <div class="hud" data-hud>
     <!-- marca -->
     <header class="panel brand">
       <div class="brand__logo" aria-hidden="true">A</div>
@@ -89,6 +91,7 @@
       </div>
       <label class="toggle" title="Gerar pedidos sozinho"><input type="checkbox" data-auto checked><span></span>Auto</label>
       <label class="toggle" title="Mostrar rotas"><input type="checkbox" data-routes checked><span></span>Rotas</label>
+      <button type="button" class="btn btn--icon" data-toggle-hud title="Esconder/mostrar painéis (tecla H)" aria-pressed="false">👁 Painéis</button>
     </nav>
 
     <!-- novo pedido -->
@@ -112,7 +115,8 @@
       </div>
     </div>
 
-    <p class="hint">Arraste: mover · Botão direito: girar · Roda: zoom · Clique: ir até o local · Duplo clique: chegar perto</p>
+    <p class="hint">Arraste: mover · Botão direito: girar · Roda: zoom · Clique: ir até o local · Duplo clique: chegar perto · H: esconder painéis</p>
+    </div>
   </main>
 
   <script type="module" src="js/main.js"></script>
