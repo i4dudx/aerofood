@@ -146,7 +146,7 @@ async function start() {
   /* -------------------------------------------------------- HUD */
   const $ = (s) => document.querySelector(s);
   const el = {
-    delivered: $('[data-stat="delivered"]'), flying: $('[data-stat="flying"]'), queue: $('[data-stat="queue"]'),
+    delivered: $('[data-stat="delivered"]'), flying: $('[data-stat="flying"]'), fleetSize: $('[data-fleet-size]'), queue: $('[data-stat="queue"]'),
     avg: $('[data-stat="avg"]'), km: $('[data-stat="km"]'), clock: $('[data-clock]'), clockBox: $('.bar__clock'), period: $('[data-period]'),
     fleet: $('[data-fleet]'), orders: $('[data-orders]'), log: $('[data-log]'), labels: $('[data-labels]'),
     pop: $('[data-order-pop]'), rest: $('[data-rest]'), restAddr: $('[data-rest-addr]'), size: $('[data-size]')
@@ -207,6 +207,7 @@ async function start() {
     const s = sim.stats;
     el.delivered.textContent = s.delivered;
     el.flying.textContent = sim.drones.filter((d) => d.state === 'busy').length;
+    el.fleetSize.textContent = `/${FLEET.length}`;
     el.queue.textContent = sim.orders.filter((o) => !o.drone && o.status !== 'entregue').length;
     el.avg.textContent = s.delivered ? sim.fmtDuration(s.totalSec / s.delivered) : '–';
     el.km.textContent = s.km.toFixed(1).replace('.', ',');
@@ -489,7 +490,7 @@ async function start() {
   }
   const hubPlace = {
     box: new THREE.Box3(new THREE.Vector3(-9.5, 0, -95.5), new THREE.Vector3(9.5, 6, -76.5)),
-    front: city.HUB_POS.clone(), theta: 0.5, name: 'Central AeroFood', sub: 'Praça do Arsenal · base dos 4 drones', kind: 'hub'
+    front: city.HUB_POS.clone(), theta: 0.5, name: 'Central AeroFood', sub: `Praça do Arsenal · base dos ${FLEET.length} drones`, kind: 'hub'
   };
   places.push(hubPlace);
 

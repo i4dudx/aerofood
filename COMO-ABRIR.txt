@@ -16,9 +16,9 @@ Não precisa de internet, npm nem build: o Three.js (r160) já vem em vendor/.
 O QUE A SIMULAÇÃO MOSTRA
 - Central de drones na Praça do Arsenal (Recife Antigo): ponto de partida,
   retorno e recarga. Cada drone tem sua vaga com carregador.
-- Frota de 4 drones:
-    D-01 e D-02  leves, até 2,5 kg (pousam baixinho para pegar/entregar)
-    D-03 e D-04  pesados com guincho, até 4,5 kg (descem a bolsa pelo cabo)
+- Frota de 5 drones:
+    D-01, D-02 e D-03  leves, até 2,5 kg (pousam baixinho para pegar/entregar)
+    D-04 e D-05  pesados com guincho, até 4,5 kg (descem a bolsa pelo cabo)
 - Ciclo de cada pedido:
     cliente pede → restaurante prepara → chef deixa a bolsa térmica na área de
     pouso (disco laranja "R") → drone sai da central → coleta → leva até a área

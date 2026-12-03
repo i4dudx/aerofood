@@ -6,12 +6,13 @@
  * Av. Rio Branco e a outra margem do Capibaribe), não a escala real.
  * ------------------------------------------------------------------ */
 
-// Frota: 4 drones — 2 leves (2,5 kg) e 2 pesados com guincho (4,5 kg)
+// Frota: 5 drones — 3 leves (2,5 kg) e 2 pesados com guincho (4,5 kg)
 export const FLEET = [
   { id: 'D-01', model: 'leve',   capacity: 2.5, color: 0xff7a1a, css: '#ff7a1a', speed: 13.5 },
   { id: 'D-02', model: 'leve',   capacity: 2.5, color: 0xffc233, css: '#f5b400', speed: 13.5 },
-  { id: 'D-03', model: 'pesado', capacity: 4.5, color: 0x19b7a5, css: '#13a796', speed: 10.5 },
-  { id: 'D-04', model: 'pesado', capacity: 4.5, color: 0x3d8bfd, css: '#3d8bfd', speed: 10.5 }
+  { id: 'D-03', model: 'leve',   capacity: 2.5, color: 0xb05cd6, css: '#9b4dca', speed: 13.5 },
+  { id: 'D-04', model: 'pesado', capacity: 4.5, color: 0x19b7a5, css: '#13a796', speed: 10.5 },
+  { id: 'D-05', model: 'pesado', capacity: 4.5, color: 0x3d8bfd, css: '#3d8bfd', speed: 10.5 }
 ];
 
 // Central de drones: Praça do Arsenal (Praça do Arsenal da Marinha), Recife Antigo

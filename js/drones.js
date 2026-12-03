@@ -153,7 +153,8 @@ export function makeHub(fleet) {
   // 4 vagas com carregador, uma por drone
   const pads = [];
   const padMat = new THREE.MeshStandardMaterial({ map: padTexture('hub'), roughness: 0.45 });
-  const slots = [[-4.6, 3.4], [4.6, 3.4], [-4.6, -3.0], [4.6, -3.0]];
+  // vagas em volta da casinha de controle (a 5ª fica na frente, no centro)
+  const slots = [[-4.6, 3.4], [0, 6.5], [4.6, 3.4], [-4.6, -3.0], [4.6, -3.0], [0, -6.2]];
   fleet.forEach((spec, i) => {
     const [x, z] = slots[i];
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.75, 0.1, 36), [white, padMat, white]);
