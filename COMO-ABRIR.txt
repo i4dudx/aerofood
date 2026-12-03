@@ -6,7 +6,8 @@ COMO ABRIR
 1) Abra um terminal nesta pasta (onde está o index.html).
 2) Rode:  python3 -m http.server 8000        (no Windows: py -m http.server 8000)
 3) No navegador, acesse:  http://localhost:8000
-   Computador mais fraco? Use  http://localhost:8000/?low  (sem brilho e sombra mais leve).
+   A qualidade se ajusta sozinha: se o computador estiver lento nos primeiros
+   segundos, a simulação liga o modo leve. Para forçar: http://localhost:8000/?low
 
 Abrir o index.html com duplo clique deixa a tela preta: o navegador bloqueia
 módulos JavaScript via file://. Use o servidor local acima.

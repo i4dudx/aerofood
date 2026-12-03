@@ -31,10 +31,25 @@ try {
   stage.appendChild(note);
 }
 
-if (renderer) start();
+// tela de carregamento: mostra o progresso enquanto a cidade é montada
+const splash = document.querySelector('[data-splash]');
+const setStatus = (t, pct) => {
+  if (!splash) return;
+  splash.querySelector('[data-splash-text]').textContent = t;
+  if (pct != null) splash.querySelector('[data-splash-bar]').style.width = `${pct}%`;
+};
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
-function start() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+if (renderer) start().catch((err) => {
+  console.error(err);
+  setStatus('Não foi possível abrir a simulação. Recarregue a página.', 100);
+});
+
+async function start() {
+  // qualidade: 'alta' (padrão), 'leve' (?low ou máquina lenta, detectado sozinho)
+  let quality = params.has('low') ? 'leve' : 'alta';
+  const maxDpr = () => (quality === 'alta' ? 1.5 : 1);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr()));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -56,7 +71,7 @@ function start() {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d4, 3.4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(params.has('low') ? 1024 : 4096, params.has('low') ? 1024 : 4096);
+  sun.shadow.mapSize.set(quality === 'alta' ? 2048 : 1024, quality === 'alta' ? 2048 : 1024);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.05;
   sun.shadow.radius = 3;
@@ -89,8 +104,12 @@ function start() {
   }
 
   /* ------------------------------------------------------- city */
+  setStatus('Montando o Recife Antigo…', 25);
+  await nextFrame();
   const t0 = performance.now();
   const city = buildCity({ renderer });
+  setStatus('Organizando ruas e casarões…', 50);
+  await nextFrame();
   const baked = bakeStatic(city.root);
   scene.add(baked);
   scene.add(city.live);
@@ -135,6 +154,8 @@ function start() {
   let showRoutes = true;
   let dirty = true;
 
+  setStatus('Chamando moradores e drones…', 65);
+  await nextFrame();
   const sim = createSim({
     scene, city, hub, fleet: FLEET,
     hooks: {
@@ -797,7 +818,7 @@ function start() {
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.18, 0.4, 1.15);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  const usePost = !params.has('low');
+  let usePost = quality === 'alta';
 
   function resize() {
     const w = stage.clientWidth || innerWidth;
@@ -815,7 +836,9 @@ function start() {
   let hudT = 0;
   let wt = 0;
   function tick() {
-    const dt = Math.min(clock.getDelta(), 0.1);
+    const raw = clock.getDelta();
+    const dt = Math.min(raw, 0.1);
+    watchFps(raw);
     keyboard(dt);
     sim.update(dt);
     const sky = skyCtl.update(worldDate(), camera);
@@ -847,7 +870,40 @@ function start() {
     if (usePost) composer.render(); else renderer.render(scene, camera);
   }
   updateHud();
+
+  // compila os shaders antes de mostrar (evita o "engasgo" do 1º quadro)
+  setStatus('Acendendo as luzes…', 85);
+  await nextFrame();
+  placeCamera();
+  skyCtl.update(worldDate(), camera);
+  try { await renderer.compileAsync(scene, camera); } catch { /* navegador sem suporte: compila no 1º quadro */ }
+  console.info(`[AeroFood] pronto em ${Math.round(performance.now() - t0)} ms`);
+
+  // qualidade automática: se os primeiros segundos ficarem lentos, alivia
+  let fpsFrames = 0, fpsTime = 0, fpsChecked = false, warm = 0;
+  function watchFps(dt) {
+    if (fpsChecked) return;
+    warm += dt;
+    if (warm < 1.5) return; // ignora o aquecimento inicial
+    fpsFrames++; fpsTime += dt;
+    if (fpsTime < 4) return;
+    fpsChecked = true;
+    const fps = fpsFrames / fpsTime;
+    if (fps < 38 && quality === 'alta') {
+      quality = 'leve';
+      usePost = false;
+      renderer.setPixelRatio(1);
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      resize();
+      console.info(`[AeroFood] ${fps.toFixed(0)} fps: modo leve ligado automaticamente`);
+    }
+  }
+
   renderer.setAnimationLoop(tick);
+  splash?.classList.add('done');
+  setTimeout(() => splash?.remove(), 700);
 
   // primeiros pedidos logo ao abrir, para a cidade já estar viva
   // (um leve, um "família" no drone pesado e outro leve)

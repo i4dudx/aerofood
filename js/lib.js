@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 
 /* ----------------------------------------------------------- random */
 // semente fixa: a cidade sai igual toda vez que a página abre
@@ -53,7 +52,9 @@ export function box(w, h, d, mat) {
 // caixas arredondadas: o "jeitão" de brinquedo dos prédios
 export function rbox(w, h, d, radius, mat) {
   const rr = Math.min(radius, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01);
-  const g = cached(`r${r2(w)}|${r2(h)}|${r2(d)}|${r2(rr)}`, () => new RoundedBoxGeometry(w, h, d, 2, rr));
+  // peças pequenas usam menos segmentos: mesmo visual, bem menos triângulos
+  const segs = rr >= 0.12 && Math.max(w, h, d) > 1.2 ? 2 : 1;
+  const g = cached(`r${r2(w)}|${r2(h)}|${r2(d)}|${r2(rr)}|${segs}`, () => new RoundedBoxGeometry(w, h, d, segs, rr));
   return new THREE.Mesh(g, mat);
 }
 export function cyl(rt, rb, h, seg, mat) {
@@ -137,7 +138,8 @@ export function signTexture(text, bg, fg = '#ffffff', sub = null) {
 
 /* ------------------------------------------------------------- bake */
 // Junta toda a geometria estática por material: milhares de peças
-// viram poucas dezenas de draw calls (a cidade roda leve).
+// viram poucas centenas de draw calls. Feito "na mão" (sem clonar cada
+// peça) porque é a etapa mais pesada da abertura.
 export function bakeStatic(root) {
   root.updateMatrixWorld(true);
   const buckets = new Map();
@@ -146,20 +148,72 @@ export function bakeStatic(root) {
     if (!o.isMesh) return;
     if (o.userData.noBake || Array.isArray(o.material)) { keep.push(o); return; }
     const geo = o.geometry;
-    const attrs = Object.keys(geo.attributes).sort().join(',');
-    const key = `${o.material.uuid}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}|${geo.index ? 'i' : 'n'}|${attrs}`;
-    if (!buckets.has(key)) buckets.set(key, { mat: o.material, cast: o.castShadow, receive: o.receiveShadow, list: [] });
-    const g = geo.clone();
-    g.applyMatrix4(o.matrixWorld);
-    buckets.get(key).list.push(g);
+    const names = Object.keys(geo.attributes).sort();
+    const key = `${o.material.uuid}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}|${geo.index ? 'i' : 'n'}|${names.join(',')}`;
+    let b = buckets.get(key);
+    if (!b) { b = { mat: o.material, cast: o.castShadow, receive: o.receiveShadow, names, indexed: !!geo.index, items: [], verts: 0, idx: 0 }; buckets.set(key, b); }
+    b.items.push(o);
+    b.verts += geo.attributes.position.count;
+    if (geo.index) b.idx += geo.index.count;
   });
 
   const out = new THREE.Group();
   out.name = 'cidade-estatica';
+  const nm = new THREE.Matrix3();
   for (const b of buckets.values()) {
-    const merged = mergeGeometries(b.list, false);
-    for (const g of b.list) g.dispose();
-    if (!merged) continue;
+    const arrays = {};
+    for (const n of b.names) arrays[n] = new Float32Array(b.verts * b.items[0].geometry.attributes[n].itemSize);
+    const index = b.indexed ? (b.verts > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx)) : null;
+    let vOff = 0, iOff = 0;
+    for (const o of b.items) {
+      const geo = o.geometry;
+      const e = o.matrixWorld.elements;
+      nm.getNormalMatrix(o.matrixWorld);
+      const ne = nm.elements;
+      const count = geo.attributes.position.count;
+      for (const n of b.names) {
+        const src = geo.attributes[n];
+        const dst = arrays[n];
+        const sz = src.itemSize;
+        const sa = src.array;
+        if (n === 'position') {
+          for (let i = 0; i < count; i++) {
+            const x = sa[i * 3], y = sa[i * 3 + 1], z = sa[i * 3 + 2];
+            const k = (vOff + i) * 3;
+            dst[k] = e[0] * x + e[4] * y + e[8] * z + e[12];
+            dst[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+            dst[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          }
+        } else if (n === 'normal') {
+          for (let i = 0; i < count; i++) {
+            const x = sa[i * 3], y = sa[i * 3 + 1], z = sa[i * 3 + 2];
+            let nx = ne[0] * x + ne[3] * y + ne[6] * z;
+            let ny = ne[1] * x + ne[4] * y + ne[7] * z;
+            let nz = ne[2] * x + ne[5] * y + ne[8] * z;
+            const l = Math.hypot(nx, ny, nz) || 1;
+            const k = (vOff + i) * 3;
+            dst[k] = nx / l; dst[k + 1] = ny / l; dst[k + 2] = nz / l;
+          }
+        } else if (sa.length === count * sz) {
+          dst.set(sa, vOff * sz);
+        } else {
+          for (let i = 0; i < count; i++) for (let c = 0; c < sz; c++) dst[(vOff + i) * sz + c] = src.getComponent(i, c);
+        }
+      }
+      if (index) {
+        const ia = geo.index.array;
+        for (let i = 0; i < ia.length; i++) index[iOff + i] = ia[i] + vOff;
+        iOff += ia.length;
+      }
+      // espelhamento (escala negativa) inverte a ordem dos triângulos
+      if (o.matrixWorld.determinant() < 0 && index) {
+        for (let i = iOff - geo.index.count; i < iOff; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; }
+      }
+      vOff += count;
+    }
+    const merged = new THREE.BufferGeometry();
+    for (const n of b.names) merged.setAttribute(n, new THREE.BufferAttribute(arrays[n], b.items[0].geometry.attributes[n].itemSize));
+    if (index) merged.setIndex(new THREE.BufferAttribute(index, 1));
     merged.computeBoundingSphere();
     const m = new THREE.Mesh(merged, b.mat);
     m.castShadow = b.cast;

@@ -256,3 +256,19 @@ button, select, input { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .log li { animation: none; }
 }
+
+/* tela de carregamento */
+.splash {
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, #bfe6ff, #7cc4f5 60%, #4fa3e6);
+  transition: opacity 0.6s ease;
+}
+.splash.done { opacity: 0; pointer-events: none; }
+.splash__card { display: grid; justify-items: center; gap: 8px; padding: 26px 40px; background: rgba(255,255,255,0.9); border: 3px solid #fff; border-radius: 24px; box-shadow: 0 10px 30px rgba(20,60,110,0.25); }
+.splash__card .brand__logo { width: 64px; height: 64px; font-size: 2.1rem; animation: bob 1.4s ease-in-out infinite; }
+.splash__card h1 { margin: 0; font-size: 1.7rem; font-weight: 900; color: var(--blue-d); }
+.splash__card p { margin: 0; font-size: 0.85rem; font-weight: 800; color: var(--muted); min-height: 1.2em; }
+.splash__track { width: 220px; height: 10px; border-radius: 99px; background: #e3ecf5; overflow: hidden; }
+.splash__track i { display: block; height: 100%; width: 8%; border-radius: 99px; background: linear-gradient(90deg, var(--green), #7ee08f); transition: width 0.4s ease; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .splash__card .brand__logo { animation: none; } }

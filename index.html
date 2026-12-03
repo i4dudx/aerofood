@@ -7,8 +7,30 @@
 <meta name="description" content="AeroFood: simulação 3D do agente de entregas de comida por drones no centro do Recife, com central na Praça do Arsenal e restaurantes reais do Recife Antigo e do Centro.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
+<!-- baixa todos os módulos em paralelo (evita a "cascata" de imports) -->
+<link rel="modulepreload" href="vendor/three-r160.module.min.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/lib.js">
+<link rel="modulepreload" href="js/data.js">
+<link rel="modulepreload" href="js/city.js">
+<link rel="modulepreload" href="js/people.js">
+<link rel="modulepreload" href="js/drones.js">
+<link rel="modulepreload" href="js/sim.js">
+<link rel="modulepreload" href="js/sky.js">
+<link rel="modulepreload" href="vendor/addons/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="vendor/addons/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="vendor/addons/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="vendor/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="vendor/addons/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="vendor/addons/postprocessing/Pass.js">
+<link rel="modulepreload" href="vendor/addons/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="vendor/addons/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="vendor/addons/shaders/CopyShader.js">
+<link rel="modulepreload" href="vendor/addons/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="vendor/addons/shaders/OutputShader.js">
+<link rel="modulepreload" href="vendor/addons/environments/RoomEnvironment.js">
 <script type="importmap">
-  { "imports": { "three": "./vendor/three.module.js" } }
+  { "imports": { "three": "./vendor/three-r160.module.min.js" } }
 </script>
 </head>
 <body>
@@ -16,6 +38,16 @@
     <canvas id="scene" role="img" aria-label="Cidade 3D do Recife Antigo em estilo de jogo de simulação: Rua do Bom Jesus, Praça do Arsenal com a central de drones, restaurantes reais e drones entregando comida."></canvas>
 
     <div class="labels" data-labels aria-hidden="true"></div>
+
+    <!-- tela de carregamento -->
+    <div class="splash" data-splash role="status" aria-live="polite">
+      <div class="splash__card">
+        <div class="brand__logo" aria-hidden="true">A</div>
+        <h1>AeroFood</h1>
+        <p data-splash-text>Carregando…</p>
+        <div class="splash__track"><i data-splash-bar></i></div>
+      </div>
+    </div>
 
     <!-- HUD: tudo escala junto conforme o tamanho da tela -->
     <div class="hud" data-hud>
