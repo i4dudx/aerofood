@@ -32,7 +32,7 @@ export function createSim({ scene, city, hub, fleet, hooks }) {
   const hubPos = city.HUB_POS;
   const restaurants = city.restaurantLots;
   const homes = city.homeLots;
-  const S = { time: 0, speed: 1, auto: true, nextAuto: 3, orderSeq: 0 };
+  const S = { time: 0, speed: 1, auto: true, nextAuto: 7, orderSeq: 0 };
   const stats = { delivered: 0, totalSec: 0, km: 0, light: 0, heavy: 0 };
   const orders = [];
   const people = [];   // pedestres
@@ -195,7 +195,7 @@ export function createSim({ scene, city, hub, fleet, hooks }) {
       client: mpick(FIRST_NAMES),
       created: S.time,
       createdAt: brasiliaTime(),
-      prepLeft: mrnd(10, 16),
+      prepLeft: opts.prep ?? mrnd(6, 10),
       status: 'preparando',
       bag: null,
       bagOnPad: false,
@@ -258,43 +258,41 @@ export function createSim({ scene, city, hub, fleet, hooks }) {
     const half = (o.kg > 2.5 ? 0.52 : 0.4) * 0.4;
 
     doo(() => { d.status = 'Decolando'; log(`${d.spec.id} decolou → ${r.info.name}`, 'go', d.spec); });
-    fly(d.padWorld.x, cr, d.padWorld.z, 4.5);
+    fly(d.padWorld.x, cr, d.padWorld.z, 6.5);
     doo(() => { d.status = `Indo ao ${r.info.name}`; d.target = r.pad; d.focusLot = r; });
     fly(r.pad.x, cr, r.pad.z, d.spec.speed);
     // espera a comida (e a área de pouso livre) sobrevoando mais baixo
-    fly(r.pad.x, 9, r.pad.z, 4, 'Aguardando o pedido');
+    fly(r.pad.x, 9, r.pad.z, 6, 'Aguardando o pedido');
     wait(() => o.bagOnPad && (!r.padBy || r.padBy === d), 'Aguardando o pedido');
     doo(() => { r.padBy = d; d.status = 'Coletando'; });
     if (d.heavy) {
-      fly(r.pad.x, 5.2, r.pad.z, 3);
+      fly(r.pad.x, 5.2, r.pad.z, 4.5);
       winch(() => winchLenTo(d, r.pad.y + half));
       doo(() => attachBag(d, o));
       winch(0.15);
     } else {
-      fly(r.pad.x, r.pad.y + half * 2 + 0.16, r.pad.z, 2.6);
+      fly(r.pad.x, r.pad.y + half * 2 + 0.16, r.pad.z, 3.5);
       pause(0.35);
       doo(() => attachBag(d, o));
     }
-    fly(r.pad.x, 8, r.pad.z, 3.5);
     doo(() => { r.padBy = null; d.status = `Entregando para ${o.client}`; d.target = h.pad; d.focusLot = h; log(`${d.spec.id} coletou ${o.code} no ${r.info.name}`, 'go', d.spec); });
-    fly(r.pad.x, cr, r.pad.z, 4);
+    fly(r.pad.x, cr, r.pad.z, 6);
     fly(h.pad.x, cr, h.pad.z, d.spec.speed);
     doo(() => { d.status = 'Entregando'; });
     if (d.heavy) {
-      fly(h.pad.x, 5.2, h.pad.z, 4);
+      fly(h.pad.x, 5.2, h.pad.z, 6);
       winch(() => winchLenTo(d, h.pad.y + half));
       doo(() => releaseBag(d, o));
       winch(0.15);
     } else {
-      fly(h.pad.x, h.pad.y + half * 2 + 0.16, h.pad.z, 3);
+      fly(h.pad.x, h.pad.y + half * 2 + 0.16, h.pad.z, 4);
       pause(0.3);
       doo(() => releaseBag(d, o));
-      fly(h.pad.x, 4, h.pad.z, 3);
     }
     doo(() => { d.status = 'Voltando à central'; d.target = d.padWorld; d.focusLot = null; });
-    fly(h.pad.x, cr, h.pad.z, 4.5);
+    fly(h.pad.x, cr, h.pad.z, 6.5);
     fly(d.padWorld.x, cr, d.padWorld.z, d.spec.speed);
-    fly(d.padWorld.x, d.landY, d.padWorld.z, 3.2, 'Pousando');
+    fly(d.padWorld.x, d.landY, d.padWorld.z, 4.5, 'Pousando');
     doo(() => {
       d.state = 'charging';
       d.status = 'Recarregando';
@@ -485,7 +483,7 @@ export function createSim({ scene, city, hub, fleet, hooks }) {
       else if (st.t === 'winch') {
         const rig = ud.rig;
         if (st.goal == null) st.goal = typeof st.len === 'function' ? st.len() : st.len;
-        const k = 1.3 * dt;
+        const k = 2.2 * dt;
         rig.len += clamp(st.goal - rig.len, -k, k);
         if (Math.abs(st.goal - rig.len) < 0.01) { rig.len = st.goal; d.step = null; }
       } else if (st.t === 'fly') {

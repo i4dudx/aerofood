@@ -904,14 +904,24 @@ async function start() {
 
   renderer.setAnimationLoop(tick);
   splash?.classList.add('done');
-  setTimeout(() => splash?.remove(), 700);
+  setTimeout(() => splash?.remove(), 650);
 
-  // primeiros pedidos logo ao abrir, para a cidade já estar viva
-  // (um leve, um "família" no drone pesado e outro leve)
+  // a simulação já abre em movimento: 3 pedidos na hora, com preparo curto
+  // (dois leves e um "família" para um drone pesado)
   const byKey = (k) => sim.restaurants.find((r) => r.info.key === k);
-  setTimeout(() => sim.placeOrder({ kg: 1.2, rest: byKey('venda') }), 900);
-  setTimeout(() => sim.placeOrder({ kg: 3.6, rest: byKey('bodega') }), 2600);
-  setTimeout(() => sim.placeOrder({ kg: 1.8, rest: byKey('leite') }), 4300);
+  // clientes a uma distância curta do restaurante: a 1ª entrega sai rápido
+  const nearHome = (r, taken) => sim.homes
+    .filter((h) => !taken.includes(h))
+    .map((h) => ({ h, d: Math.hypot(h.pad.x - r.pad.x, h.pad.z - r.pad.z) }))
+    .filter((x) => x.d > 22)
+    .sort((a, b) => a.d - b.d)[0]?.h;
+  const taken = [];
+  for (const [key, kg, prep] of [['venda', 1.2, 2.5], ['bodega', 3.6, 4], ['mamulengo', 1.8, 3.5]]) {
+    const rest = byKey(key);
+    const home = nearHome(rest, taken);
+    taken.push(home);
+    sim.placeOrder({ kg, rest, prep, home });
+  }
 
   window.AeroFood = { sim, camera, scene, goCam, setFollow, renderer, sun, flyTo, cam };
 }
