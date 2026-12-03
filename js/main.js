@@ -38,12 +38,24 @@ const setStatus = (t, pct) => {
   splash.querySelector('[data-splash-text]').textContent = t;
   if (pct != null) splash.querySelector('[data-splash-bar]').style.width = `${pct}%`;
 };
-const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-
-if (renderer) start().catch((err) => {
-  console.error(err);
-  setStatus('Não foi possível abrir a simulação. Recarregue a página.', 100);
+// dentro de molduras (iframe) o requestAnimationFrame pode ficar pausado: usa um prazo máximo
+const nextFrame = () => new Promise((r) => {
+  let done = false;
+  const go = () => { if (!done) { done = true; r(); } };
+  requestAnimationFrame(() => setTimeout(go, 0));
+  setTimeout(go, 60);
 });
+window.AeroFoodStarted = true;
+
+if (renderer) {
+  start().catch((err) => {
+    console.error(err);
+    setStatus(`Não foi possível abrir a simulação (${err?.message ?? err}). Recarregue a página.`, 100);
+  });
+} else {
+  // sem WebGL (aceleração desligada, moldura sem permissão de GPU, navegador antigo)
+  setStatus('Este navegador não conseguiu ativar o 3D (WebGL). Ative a aceleração por hardware ou abra em outra aba/navegador.', 100);
+}
 
 async function start() {
   // qualidade: 'alta' (padrão), 'leve' (?low ou máquina lenta, detectado sozinho)

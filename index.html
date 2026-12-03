@@ -6,6 +6,10 @@
 <title>AeroFood · Simulação 3D de entregas de comida por drones no Recife</title>
 <meta name="description" content="AeroFood: simulação 3D do agente de entregas de comida por drones no centro do Recife, com central na Praça do Arsenal e restaurantes reais do Recife Antigo e do Centro.">
 <link rel="icon" href="data:,">
+<!-- o mapa de imports PRECISA vir antes de qualquer módulo/modulepreload -->
+<script type="importmap">
+  { "imports": { "three": "./vendor/three-r160.module.min.js" } }
+</script>
 <link rel="stylesheet" href="styles.css">
 <!-- baixa todos os módulos em paralelo (evita a "cascata" de imports) -->
 <link rel="modulepreload" href="vendor/three-r160.module.min.js">
@@ -29,9 +33,6 @@
 <link rel="modulepreload" href="vendor/addons/shaders/LuminosityHighPassShader.js">
 <link rel="modulepreload" href="vendor/addons/shaders/OutputShader.js">
 <link rel="modulepreload" href="vendor/addons/environments/RoomEnvironment.js">
-<script type="importmap">
-  { "imports": { "three": "./vendor/three-r160.module.min.js" } }
-</script>
 </head>
 <body>
   <main class="stage">
@@ -151,6 +152,24 @@
     </div>
   </main>
 
+  <script>
+    // se o código 3D não iniciar (rede, navegador antigo, bloqueio), avisa em vez de travar
+    (function () {
+      var failed = false;
+      function fail(msg) {
+        if (failed) return; failed = true;
+        var t = document.querySelector('[data-splash-text]');
+        if (!t) return;
+        t.innerHTML = msg + '<br><a href="" style="color:#1366c4">Recarregar</a>';
+      }
+      window.addEventListener('error', function (e) {
+        if (!window.AeroFoodStarted) fail('Não foi possível carregar a simulação.');
+      }, true);
+      setTimeout(function () {
+        if (!window.AeroFoodStarted) fail('Está demorando mais que o normal… verifique a conexão.');
+      }, 25000);
+    })();
+  </script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
